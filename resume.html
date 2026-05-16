@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Sooraj Kumar | 3D Interactive Portfolio</title>
+    <!-- Google Fonts & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <!-- Three.js Core -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0f1c;
+            color: #eef2ff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 3D Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Main content layer */
+        .main-content {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        /* Glass morphism cards with 3D tilt effect (subtle) */
+        .glass-card {
+            background: rgba(15, 25, 45, 0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.1);
+            transition: all 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px) scale(1.01);
+            background: rgba(20, 32, 55, 0.7);
+            border-color: rgba(255,255,255,0.25);
+            box-shadow: 0 25px 40px -12px rgba(0,0,0,0.4);
+        }
+
+        /* Hero section */
+        .hero {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem 2rem;
+        }
+
+        .profile-pic-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .avatar-img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(99, 102, 241, 0.8);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+            background: #1e2a3a;
+            transition: 0.2s;
+        }
+        .img-upload-btn {
+            background: rgba(79,70,229,0.7);
+            border: none;
+            padding: 0.3rem 1rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+        }
+        .hero-left h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFFFFF, #a5b4fc, #818cf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.01em;
+        }
+        .badge {
+            background: linear-gradient(105deg, #4f46e5, #7c3aed);
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            display: inline-block;
+            font-weight: 500;
+            font-size: 0.8rem;
+            margin: 0.5rem 0;
+        }
+        .contact-info {
+            font-size: 0.85rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+        }
+
+        /* Grid layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .left-col, .right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+        }
+
+        .section-title {
+            font-weight: 700;
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #f0f3ff;
+            border-left: 4px solid #818cf8;
+            padding-left: 1rem;
+        }
+
+        .profile-text {
+            padding: 0.8rem 1.5rem 1.5rem;
+            line-height: 1.55;
+            font-size: 0.95rem;
+        }
+
+        .exp-item, .cert-item, .edu-item {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 1.2rem;
+            padding: 1rem 1.2rem;
+            margin-bottom: 1rem;
+            backdrop-filter: blur(2px);
+            border-left: 3px solid #6366f1;
+        }
+
+        .exp-title {
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 0.3rem;
+        }
+
+        .skill-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.7rem;
+            padding: 0.5rem 0 1rem;
+        }
+        .chip {
+            background: rgba(255,255,255,0.12);
+            padding: 0.4rem 1.1rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(129,140,248,0.4);
+            transition: 0.1s;
+        }
+
+        /* edit panel */
+        .edit-panel {
+            padding: 1.8rem;
+            margin-top: 0.5rem;
+        }
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+        label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #cbd5ff;
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            border-radius: 1rem;
+            background: rgba(10, 20, 35, 0.8);
+            border: 1px solid #334155;
+            color: white;
+            font-family: 'Inter', monospace;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #818cf8;
+            box-shadow: 0 0 0 2px rgba(129,140,248,0.3);
+        }
+        button {
+            background: linear-gradient(95deg, #4f46e5, #7c3aed);
+            border: none;
+            padding: 0.6rem 1.4rem;
+            border-radius: 2rem;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-right: 0.6rem;
+            margin-top: 0.3rem;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.2);
+        }
+        button i {
+            margin-right: 6px;
+        }
+        button:hover {
+            transform: scale(1.02);
+            filter: brightness(1.05);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #818cf8;
+            color: #c7d2fe;
+        }
+        .status-msg {
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            color: #a5b4fc;
+        }
+        hr {
+            margin: 1rem 0;
+            border-color: #334155;
+        }
+        .footer-note {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 2rem;
+            opacity: 0.7;
+        }
+        @media (max-width: 900px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            .hero {
+                flex-direction: column;
+                text-align: center;
+            }
+            .main-content {
+                padding: 1rem;
+            }
+        }
+        .animated-fade {
+            animation: fadeUp 0.6s ease-out;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* custom scroll */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4f46e5;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<div class="main-content">
+    <!-- Hero Section -->
+    <div class="hero glass-card animated-fade">
+        <div class="hero-left">
+            <h1 id="displayName">Sooraj Kumar</h1>
+            <div class="badge"><i class="fas fa-laptop-code"></i> IT Coordinator | Full-Stack Developer</div>
+            <div class="contact-info">
+                <span><i class="fas fa-phone-alt"></i> <span id="displayPhone">+91 6364335843</span></span>
+                <span><i class="fas fa-envelope"></i> <span id="displayEmail">soorajkumar2309@gmail.com</span></span>
+            </div>
+            <div class="hero-desc" id="displayTitleDesc" style="font-size:0.9rem; margin-top:0.7rem;">Passionate about tech, problem-solving, and innovation.</div>
+        </div>
+        <div class="profile-pic-area">
+            <img id="profileImg" class="avatar-img" src="https://ui-avatars.com/api/?background=4f46e5&color=fff&rounded=true&size=120&bold=true&name=Sooraj+Kumar" alt="Profile">
+            <input type="file" id="imgUploadInput" accept="image/*" style="display:none;">
+            <button class="img-upload-btn" id="uploadImgBtn"><i class="fas fa-camera"></i> Upload Photo</button>
+        </div>
+    </div>
+
+    <!-- Dashboard left & right -->
+    <div class="dashboard" id="dashboardContent">
+        <div class="left-col">
+            <div class="glass-card">
+                <div class="section-title"><i class="fas fa-user-astronaut"></i> Profile</div>
+                <div class="profile-text" id="profileSummaryText">
+                    I am a proactive and dedicated employee at Manipal Payment and Identity Solutions Limited, working as an IT coordinator. Passionate about leveraging technology to solve complex problems. Two years of experience managing RTO holders, advanced Excel, coding knowledge.
+                </div>
+            </div>
+            <div class="glass-card">
+                <div class="section-title"><i class="fas fa-briefcase"></i> Work Experience</div>
+                <div id="workExperienceList"></div>
+            </div>
+            <div class="glass-card">
+                <div class="section-title"><i class="fas fa-graduation-cap"></i> Education</div>
+                <div id="educationList"></div>
+            </div>
+        </div>
+        <div class="right-col">
+            <div class="glass-card">
+                <div class="section-title"><i class="fas fa-cogs"></i> Technical Skills</div>
+                <div class="skill-chips" id="skillsChipsContainer"></div>
+            </div>
+            <div class="glass-card">
+                <div class="section-title"><i class="fas fa-certificate"></i> Certifications</div>
+                <div id="certificationsList"></div>
+            </div>
+            <div class="glass-card" style="padding:1rem; text-align:center;">
+                <i class="fab fa-github"></i> github.com/sooraj-dev &nbsp;|&nbsp; <i class="fab fa-linkedin"></i> linkedin.com/in/soorajkumar
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT & RESUME UPLOAD 3D PANEL -->
+    <div class="glass-card edit-panel">
+        <div class="section-title"><i class="fas fa-cloud-upload-alt"></i> Resume Upload & Live Editor</div>
+        <p style="font-size:0.85rem; margin-bottom:1rem;">📄 Upload your PDF resume → auto extract details → edit any field → update stunning 3D site.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+            <input type="file" id="resumePdfInput" accept=".pdf" style="width: auto; background: #0f172a;">
+            <button id="extractBtn"><i class="fas fa-file-pdf"></i> Extract from PDF</button>
+            <button id="resetDefaultBtn" class="btn-outline"><i class="fas fa-undo-alt"></i> Reset Default</button>
+            <span id="uploadStatus" class="status-msg"></span>
+        </div>
+        <hr>
+        <div class="form-group">
+            <label><i class="fas fa-user"></i> Full Name</label>
+            <input type="text" id="editName" placeholder="Full name">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-phone"></i> Phone & Email (comma separated: phone, email)</label>
+            <input type="text" id="editContact" placeholder="+91 6364335843, soorajkumar2309@gmail.com">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-address-card"></i> Profile Summary</label>
+            <textarea id="editProfile" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-briefcase"></i> Work Experience (format: Title | Company | Date | Description) each on new line</label>
+            <textarea id="editWork" rows="4"></textarea>
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-graduation-cap"></i> Education (Degree | Institution | Year) per line</label>
+            <textarea id="editEdu" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-code"></i> Skills (comma separated)</label>
+            <input type="text" id="editSkills">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-award"></i> Certifications (one per line)</label>
+            <textarea id="editCerts" rows="3"></textarea>
+        </div>
+        <div>
+            <button id="updateWebsiteBtn"><i class="fas fa-sync-alt"></i> Update Website</button>
+            <button id="previewUpdateBtn" class="btn-outline"><i class="fas fa-eye"></i> Refresh Display</button>
+        </div>
+    </div>
+    <div class="footer-note">
+        ✨ 3D Interactive Experience | Rotating Galaxy & Particles | Upload Resume & Photo | Fully Editable
+    </div>
+</div>
+
+<script type="module">
+    import * as THREE from 'three';
+
+    // --- 3D Scene Setup: high-end animated background (rotating torus knot + starfield + particles)
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050b1a);
+    scene.fog = new THREE.FogExp2(0x050b1a, 0.002);
+    
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 2, 12);
+    camera.lookAt(0, 0, 0);
+    
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+    
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0x222222);
+    scene.add(ambientLight);
+    const pointLight = new THREE.PointLight(0xffffff, 1);
+    pointLight.position.set(5, 5, 8);
+    scene.add(pointLight);
+    const backLight = new THREE.PointLight(0x4466ff, 0.5);
+    backLight.position.set(-3, 2, -5);
+    scene.add(backLight);
+    
+    // Main centerpiece: glowing torus knot
+    const knotGeometry = new THREE.TorusKnotGeometry(1.2, 0.32, 200, 32, 3, 4);
+    const knotMaterial = new THREE.MeshStandardMaterial({ color: 0x6366f1, emissive: 0x1e1b4b, roughness: 0.3, metalness: 0.7, emissiveIntensity: 0.8 });
+    const torusKnot = new THREE.Mesh(knotGeometry, knotMaterial);
+    scene.add(torusKnot);
+    
+    // outer wireframe ring
+    const ringGeo = new THREE.TorusGeometry(1.8, 0.05, 128, 200);
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0x4c1d95, emissiveIntensity: 0.5 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    scene.add(ring);
+    
+    // Particle system: stars floating
+    const particlesCount = 1800;
+    const particlesGeometry = new THREE.BufferGeometry();
+    const posArray = new Float32Array(particlesCount * 3);
+    for (let i = 0; i < particlesCount; i++) {
+        posArray[i*3] = (Math.random() - 0.5) * 200;
+        posArray[i*3+1] = (Math.random() - 0.5) * 100;
+        posArray[i*3+2] = (Math.random() - 0.5) * 80 - 30;
+    }
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particleMaterial = new THREE.PointsMaterial({ color: 0x88aaff, size: 0.12, transparent: true, opacity: 0.6 });
+    const particlesMesh = new THREE.Points(particlesGeometry, particleMaterial);
+    scene.add(particlesMesh);
+    
+    // floating glowing orbs
+    const orbGroup = [];
+    for (let i = 0; i < 60; i++) {
+        const sphereGeo = new THREE.SphereGeometry(0.08, 8, 8);
+        const material = new THREE.MeshStandardMaterial({ color: 0x7c3aed, emissive: 0x3b0764, emissiveIntensity: 0.9 });
+        const orb = new THREE.Mesh(sphereGeo, material);
+        orb.userData = { speedX: (Math.random() - 0.5) * 0.008, speedY: (Math.random() - 0.5) * 0.008, range: 4, startPos: new THREE.Vector3((Math.random() - 0.5)*10, (Math.random() - 0.5)*6, (Math.random() - 0.5)*8 - 4) };
+        orb.position.copy(orb.userData.startPos);
+        scene.add(orb);
+        orbGroup.push(orb);
+    }
+    
+    let time = 0;
+    function animate3D() {
+        requestAnimationFrame(animate3D);
+        time += 0.008;
+        torusKnot.rotation.x = time * 0.6;
+        torusKnot.rotation.y = time * 0.4;
+        ring.rotation.x = time * 0.3;
+        ring.rotation.z = time * 0.2;
+        particlesMesh.rotation.y += 0.0005;
+        particlesMesh.rotation.x += 0.0003;
+        
+        orbGroup.forEach(orb => {
+            orb.position.x = orb.userData.startPos.x + Math.sin(time * 1.2) * 0.6;
+            orb.position.y = orb.userData.startPos.y + Math.cos(time * 0.9) * 0.5;
+        });
+        
+        camera.position.x += (0 - camera.position.x) * 0.02;
+        camera.lookAt(0, 0.5, 0);
+        renderer.render(scene, camera);
+    }
+    animate3D();
+    
+    window.addEventListener('resize', onWindowResize, false);
+    function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+    
+    // --- Core Website Logic with Default Sooraj Data (updated from resume)
+    const DEFAULT_DATA = {
+        name: "Sooraj Kumar",
+        contact: "+91 6364335843, soorajkumar2309@gmail.com",
+        profile: "I am a proactive and dedicated employee at Manipal Payment and Identity Solutions Limited, working as an IT coordinator. I am passionate about leveraging technology to solve complex problems. I have Two years of experience as an IT coordinator, managing RTO holders, and possess basic coding knowledge. I am a quick learner, a team player, and committed to delivering high-quality results. My goal is to contribute effectively to innovative projects and grow professionally in the field of technology.",
+        workRaw: "IT Coordinator | Manipal Payment and Identity Solutions Limited | June 2023 - Present | QC Operator & IT coordinator, managing RTO processes, advanced Microsoft Excel.\nFull Stack Web Development Intern | QLICLABS | February 2023 - June 2023 | Creating invoice templates using vanilla JavaScript, Django, React.js. CRUD operations, responsive shopping cart.",
+        eduRaw: "Diploma - Computer Science | Indira Shiva Rao Polytechnic | 2020-2023\nBachelor of Computer Applications (pursuing) | KSOU Mayore | 2026",
+        skillsRaw: "Microsoft Excel advanced, React, SQL, HTML, Microsoft Word, Cloud Computing",
+        certsRaw: "The Complete Front-End Web Development - Udemy (Jun 2023)\nPython Fundamentals - Infosys Springboard (Dec 2022)\nComplete Web & Mobile Designer: UI/UX - Udemy (2023)"
+    };
+
+    function parseWork(workText) {
+        const lines = workText.split(/\r?\n/).filter(l => l.trim());
+        return lines.map(line => {
+            const parts = line.split('|').map(s => s.trim());
+            if (parts.length >= 3) return { title: parts[0], company: parts[1], date: parts[2], desc: parts[3] || "" };
+            else return { title: line, company: "", date: "", desc: line };
+        });
+    }
+    function parseEdu(eduText) {
+        return eduText.split(/\r?\n/).filter(l => l.trim()).map(line => {
+            const parts = line.split('|').map(s => s.trim());
+            if (parts.length >= 2) return { degree: parts[0], institution: parts[1], year: parts[2] || "" };
+            else return { degree: line, institution: "", year: "" };
+        });
+    }
+    function renderWebsite() {
+        const name = document.getElementById('editName').value.trim() || "Sooraj Kumar";
+        const contactVal = document.getElementById('editContact').value;
+        let phone = "", email = "";
+        if (contactVal) {
+            const parts = contactVal.split(',');
+            phone = parts[0]?.trim() || "";
+            email = parts[1]?.trim() || "";
+        }
+        document.getElementById('displayName').innerText = name;
+        if (phone) document.getElementById('displayPhone').innerText = phone;
+        if (email) document.getElementById('displayEmail').innerText = email;
+        
+        const profileText = document.getElementById('editProfile').value;
+        document.getElementById('profileSummaryText').innerHTML = profileText.replace(/\n/g, '<br>');
+        
+        // work
+        const workItems = parseWork(document.getElementById('editWork').value);
+        const workContainer = document.getElementById('workExperienceList');
+        if (workItems.length === 0) workContainer.innerHTML = '<div class="exp-item">No experience listed</div>';
+        else {
+            workContainer.innerHTML = workItems.map(exp => `
+                <div class="exp-item">
+                    <div class="exp-title"><strong>${escapeHtml(exp.title)}</strong> ${exp.company ? `<span style="color:#a5b4fc;">@ ${escapeHtml(exp.company)}</span>` : ''} <span class="exp-date" style="font-size:0.7rem;">${escapeHtml(exp.date)}</span></div>
+                    ${exp.desc ? `<div class="exp-desc" style="font-size:0.85rem;">${escapeHtml(exp.desc)}</div>` : ''}
+                </div>
+            `).join('');
+        }
+        // education
+        const eduItems = parseEdu(document.getElementById('editEdu').value);
+        const eduContainer = document.getElementById('educationList');
+        eduContainer.innerHTML = eduItems.map(edu => `<div class="exp-item"><strong>${escapeHtml(edu.degree)}</strong><div style="font-size:0.8rem;">${escapeHtml(edu.institution)} ${edu.year ? `• ${escapeHtml(edu.year)}` : ''}</div></div>`).join('');
+        // skills chips
+        const skillsArr = document.getElementById('editSkills').value.split(',').map(s=>s.trim()).filter(s=>s);
+        const skillsContainer = document.getElementById('skillsChipsContainer');
+        skillsContainer.innerHTML = skillsArr.map(s => `<span class="chip">${escapeHtml(s)}</span>`).join('');
+        // certifications
+        const certsArr = document.getElementById('editCerts').value.split(/\r?\n/).filter(l=>l.trim());
+        const certsContainer = document.getElementById('certificationsList');
+        certsContainer.innerHTML = certsArr.map(c => `<div class="cert-item"><i class="fas fa-certificate" style="color:#818cf8; margin-right:10px;"></i> ${escapeHtml(c)}</div>`).join('');
+    }
+    
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+    
+    function setDefaultForm() {
+        document.getElementById('editName').value = DEFAULT_DATA.name;
+        document.getElementById('editContact').value = DEFAULT_DATA.contact;
+        document.getElementById('editProfile').value = DEFAULT_DATA.profile;
+        document.getElementById('editWork').value = DEFAULT_DATA.workRaw;
+        document.getElementById('editEdu').value = DEFAULT_DATA.eduRaw;
+        document.getElementById('editSkills').value = DEFAULT_DATA.skillsRaw;
+        document.getElementById('editCerts').value = DEFAULT_DATA.certsRaw;
+        renderWebsite();
+    }
+    
+    // PDF extraction with enhanced headings
+    async function extractFromPDF(file) {
+        const statusSpan = document.getElementById('uploadStatus');
+        statusSpan.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Parsing PDF ...';
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let fullText = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                fullText += content.items.map(t => t.str).join(' ') + '\n';
+            }
+            const extracted = parseResumeSections(fullText);
+            if (extracted.name) document.getElementById('editName').value = extracted.name;
+            if (extracted.contact && extracted.contact.includes(',')) document.getElementById('editContact').value = extracted.contact;
+            else if (extracted.email || extracted.phone) document.getElementById('editContact').value = `${extracted.phone || ''}, ${extracted.email || ''}`;
+            if (extracted.profile) document.getElementById('editProfile').value = extracted.profile;
+            if (extracted.work) document.getElementById('editWork').value = extracted.work;
+            if (extracted.education) document.getElementById('editEdu').value = extracted.education;
+            if (extracted.skills) document.getElementById('editSkills').value = extracted.skills;
+            if (extracted.certs) document.getElementById('editCerts').value = extracted.certs;
+            renderWebsite();
+            statusSpan.innerHTML = '✅ Resume extracted! Fields updated. Click "Update Website" to finalize.';
+        } catch(e) { statusSpan.innerHTML = '❌ PDF read error. Try another file.'; console.error(e); }
+    }
+    
+    function parseResumeSections(text) {
+        const lowerT = text;
+        let name = text.match(/^([A-Z][a-z]+ [A-Z][a-z]+)/m)?.[0] || "Sooraj Kumar";
+        let phoneMatch = text.match(/\+91[\s\-]?\d{10}|\d{5}[\s\-]?\d{5}/);
+        let emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+        let phone = phoneMatch ? phoneMatch[0] : "+91 6364335843";
+        let email = emailMatch ? emailMatch[0] : "soorajkumar2309@gmail.com";
+        const contactStr = `${phone}, ${email}`;
+        function getSectionBetween(headStart, headEnd) {
+            const startIdx = text.search(new RegExp(headStart, 'i'));
+            if (startIdx === -1) return "";
+            let endIdx = text.length;
+            if (headEnd) {
+                const next = text.search(new RegExp(headEnd, 'i'));
+                if (next > startIdx) endIdx = next;
+            }
+            let section = text.substring(startIdx, endIdx);
+            section = section.replace(new RegExp(headStart, 'i'), '').trim();
+            if (headEnd) section = section.replace(new RegExp(headEnd, '.*', 'i'), '').trim();
+            return section;
+        }
+        let profile = getSectionBetween('PROFILE', 'WORK EXPERIENCE') || getSectionBetween('PROFILE', 'WORK') || DEFAULT_DATA.profile;
+        let workSec = getSectionBetween('WORK EXPERIENCE', 'EDUCATION') || getSectionBetween('WORK', 'EDUCATION');
+        let eduSec = getSectionBetween('EDUCATION', 'SKILLS') || getSectionBetween('EDUCATION', 'CERTIFICATIONS');
+        let skillsSec = getSectionBetween('SKILLS', 'CERTIFICATIONS') || getSectionBetween('SKILLS', '');
+        let certSec = getSectionBetween('CERTIFICATIONS', '');
+        
+        // Format work lines with pipes intelligently
+        let formattedWork = workSec ? workSec.split('\n').filter(l=>l.trim() && !l.match(/work experience/i)).map(l=> l.replace(/•/g,'').trim()).join('\n') : DEFAULT_DATA.workRaw;
+        if (formattedWork && !formattedWork.includes('|')) {
+            formattedWork = formattedWork.replace(/([A-Za-z ]+?(?:IT COORDINATOR|INTERN).*?)\n(.*?)\n(.*?)\n(.*?)(?=\n|$)/gis, (match, title, company, date, desc) => `${title.trim()} | ${company.trim()} | ${date.trim()} | ${desc.trim()}`);
+        }
+        let formattedSkills = skillsSec ? skillsSec.replace(/\n/g, ', ').replace(/[^\w\s,.#+-]/g,'') : DEFAULT_DATA.skillsRaw;
+        return {
+            name: name, contact: contactStr, profile: profile.substring(0, 600), work: formattedWork,
+            education: eduSec || DEFAULT_DATA.eduRaw, skills: formattedSkills, certs: certSec || DEFAULT_DATA.certsRaw
+        };
+    }
+    
+    // Image upload logic
+    document.getElementById('uploadImgBtn').addEventListener('click', () => document.getElementById('imgUploadInput').click());
+    document.getElementById('imgUploadInput').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+            const reader = new FileReader();
+            reader.onload = ev => { document.getElementById('profileImg').src = ev.target.result; };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+    });
+    
+    document.getElementById('updateWebsiteBtn').addEventListener('click', () => { renderWebsite(); document.getElementById('uploadStatus').innerHTML = '✨ Website updated!'; setTimeout(()=>{if(document.getElementById('uploadStatus').innerHTML === '✨ Website updated!') document.getElementById('uploadStatus').innerHTML='';},2000); });
+    document.getElementById('previewUpdateBtn').addEventListener('click', () => renderWebsite());
+    document.getElementById('resetDefaultBtn').addEventListener('click', () => { setDefaultForm(); document.getElementById('uploadStatus').innerHTML = '♻️ Reset to default resume data.'; });
+    document.getElementById('extractBtn').addEventListener('click', () => { const file = document.getElementById('resumePdfInput').files[0]; if(!file){ document.getElementById('uploadStatus').innerHTML = '⚠️ Select PDF first.'; return; } extractFromPDF(file); });
+    
+    setDefaultForm();
+</script>
+</body>
+</html>
